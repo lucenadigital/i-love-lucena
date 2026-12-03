@@ -17,38 +17,7 @@ export interface LocalPro {
 
 
 export const LOCAL_PROS: LocalPro[] = [
-  {
-    id: 'pro-1',
-    name: "Chef Roman's Fiesta & Catering",
-    category: 'chefs',
-    specialty: 'Private Chef & Catering',
-    barangay: 'Ibabang Dupay, Lucena City',
-    priceLabel: 'From ₱4,500',
-    phone: '09171234567',
-    fbUrl: 'https://facebook.com',
-    verified: true,
-  },
-  {
-    id: 'pro-2',
-    name: 'Quezon Moments Photography',
-    category: 'events-party',
-    specialty: 'Photographer & Video',
-    barangay: 'Gulang-Gulang, Lucena City',
-    priceLabel: 'Packages from ₱8,000',
-    phone: '09181234567',
-    fbUrl: 'https://facebook.com',
-    verified: true,
-  },
-  {
-    id: 'pro-3',
-    name: 'Lucena Party Needs & Event Styling',
-    category: 'events-party',
-    specialty: 'Party Needs & Organizer',
-    barangay: 'Isabang, Lucena City',
-    priceLabel: 'From ₱2,500',
-    phone: '09191234567',
-    verified: true,
-  },
+
 
 ];
 

@@ -177,7 +177,7 @@ export default function AdminPostBox({ password }: { password: string }) {
             {imageData ? 'Change Photo' : 'Add Photo'}
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*"
               onChange={handleFileChange}
               className="hidden"
             />
