@@ -39,6 +39,7 @@ interface AdminPro {
   lng: string | number | null;
   status: 'pending' | 'approved' | 'rejected';
   claimed: boolean;
+  verified?: boolean;
 }
 
 const safeHref = (u: string | null): string | undefined => {
