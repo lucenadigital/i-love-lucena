@@ -20,7 +20,7 @@ async function fetchGoogleRss(query: string, limit: number): Promise<NewsItem[]>
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
-      next: { revalidate: 900 },
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return [];
@@ -56,7 +56,7 @@ async function fetchGoogleRss(query: string, limit: number): Promise<NewsItem[]>
   }
 }
 async function fetchBingRss(query: string, limit: number): Promise<NewsItem[]> {
-  const url = new URL('https://bing.com');
+  const url = new URL('/news/search', 'https://bing.com');
   url.searchParams.set('q', query);
   url.searchParams.set('format', 'rss');
   url.searchParams.set('mkt', 'en-PH');
@@ -67,7 +67,7 @@ async function fetchBingRss(query: string, limit: number): Promise<NewsItem[]> {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
-      cache: 'no-store',
+      next: { revalidate: 120 },
     });
 
     if (!res.ok) return [];
