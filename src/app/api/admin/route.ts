@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
 import { revalidateTag, revalidatePath } from 'next/cache';
 import { sanitizeSocialUrl } from '@/lib/validate-url';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 import crypto from 'crypto';
 
 type AdminRole = 'superadmin' | 'manager' | null;
@@ -17,12 +18,24 @@ function timingSafeMatch(input: string, secret: string | undefined): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+function getEnvVar(key: 'ADMIN_PASSWORD' | 'MANAGER_PASSWORD' | 'DATABASE_URL'): string | undefined {
+  try {
+    const { env } = getCloudflareContext();
+    const cfEnv = env as Record<string, string | undefined>;
+    if (cfEnv?.[key]) return cfEnv[key];
+  } catch {
+    // Fallback when running outside Cloudflare runtime (e.g., local next dev)
+  }
+  return process.env[key];
+}
+
 function getAdminRole(password: string | null): AdminRole {
   if (!password) return null;
-  if (timingSafeMatch(password, process.env.ADMIN_PASSWORD)) return 'superadmin';
-  if (timingSafeMatch(password, process.env.MANAGER_PASSWORD)) return 'manager';
+  if (timingSafeMatch(password.trim(), getEnvVar('ADMIN_PASSWORD')?.trim())) return 'superadmin';
+  if (timingSafeMatch(password.trim(), getEnvVar('MANAGER_PASSWORD')?.trim())) return 'manager';
   return null;
 }
+
 
 export async function GET(request: Request) {
   const role = getAdminRole(request.headers.get('x-admin-password'));
@@ -31,7 +44,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
     const rows = await sql`
       SELECT id, name, category, specialty, barangay, price_label, phone, fb_url, ig_url, lat, lng, status, claimed, created_at
       FROM local_pros
@@ -60,7 +73,7 @@ if (!id || !['approve', 'unapprove', 'reject', 'verify', 'unverify'].includes(ac
   return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 }
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = neon(getEnvVar('DATABASE_URL')!);
 
 if (action === 'approve') {
   await sql`
@@ -149,7 +162,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Invalid Instagram HTTPS URL' }, { status: 400 });
     }
 
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
     const updatedRows = await sql`
       UPDATE local_pros
       SET
