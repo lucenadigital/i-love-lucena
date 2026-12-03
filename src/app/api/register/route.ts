@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
 import { sanitizeSocialUrl } from '@/lib/validate-url';
+import { getEnvVar } from '@/lib/env';
 
 export async function POST(request: Request) {
   try {
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
     const cleanLat = typeof lat === 'number' && Number.isFinite(lat) ? lat : null;
     const cleanLng = typeof lng === 'number' && Number.isFinite(lng) ? lng : null;
 
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
 
     await sql`
       INSERT INTO local_pros (

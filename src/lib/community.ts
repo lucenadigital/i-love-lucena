@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { unstable_cache } from 'next/cache';
+import { getEnvVar } from '@/lib/env';
 
 export interface CommunityComment {
   id: number;
@@ -33,9 +34,9 @@ export function sanitizePostImage(dataUrl?: string | null): string | null {
 
 export const getCommunityPosts = unstable_cache(
   async (): Promise<CommunityPost[]> => {
-    if (!process.env.DATABASE_URL) return [];
+    if (!getEnvVar('DATABASE_URL')) return [];
     try {
-      const sql = neon(process.env.DATABASE_URL!);
+      const sql = neon(getEnvVar('DATABASE_URL')!);
       const posts = await sql`
         SELECT id, author_role, content, image_data, created_at
         FROM community_posts

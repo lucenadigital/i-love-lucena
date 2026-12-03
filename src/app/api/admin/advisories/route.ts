@@ -15,8 +15,8 @@ function timingSafeMatch(input: string, secret: string | undefined): boolean {
 function isAuthorized(password: string | null): boolean {
   if (!password) return false;
   return (
-    timingSafeMatch(password, process.env.ADMIN_PASSWORD) ||
-    timingSafeMatch(password, process.env.MANAGER_PASSWORD)
+    timingSafeMatch(password, getEnvVar('ADMIN_PASSWORD')) ||
+    timingSafeMatch(password, getEnvVar('MANAGER_PASSWORD'))
   );
 }
 

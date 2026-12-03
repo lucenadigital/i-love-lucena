@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { unstable_cache } from 'next/cache';
 import { LOCAL_PROS, LocalPro, ServiceCategory } from '@/data/directory';
 import { sanitizeSocialUrl } from '@/lib/validate-url';
+import { getEnvVar } from '@/lib/env';
 
 interface LocalProRow {
   id: number;
@@ -21,7 +22,7 @@ interface LocalProRow {
 
 const fetchApprovedFromDb = unstable_cache(
   async (): Promise<LocalPro[]> => {
-    if (!process.env.DATABASE_URL) {
+    if (!getEnvVar('DATABASE_URL')) {
       if (process.env.NODE_ENV === 'production') {
         console.error('[CRITICAL] DATABASE_URL is missing in production!');
       }
@@ -29,7 +30,7 @@ const fetchApprovedFromDb = unstable_cache(
     }
 
     try {
-      const sql = neon(process.env.DATABASE_URL);
+      const sql = neon(getEnvVar('DATABASE_URL')!);
       const rows = (await sql`
         SELECT id, name, category, specialty, barangay, price_label, phone, fb_url, ig_url, lat, lng, claimed, verified
         FROM local_pros

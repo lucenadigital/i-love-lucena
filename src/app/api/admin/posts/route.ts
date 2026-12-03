@@ -16,8 +16,8 @@ function safeCompare(a: string, b?: string): boolean {
 function getAuthorizedRole(req: Request): 'superadmin' | 'manager' | null {
   const pwd = req.headers.get('x-admin-password') || '';
   if (!pwd) return null;
-  if (safeCompare(pwd, process.env.ADMIN_PASSWORD)) return 'superadmin';
-  if (safeCompare(pwd, process.env.MANAGER_PASSWORD)) return 'manager';
+  if (safeCompare(pwd, getEnvVar('ADMIN_PASSWORD'))) return 'superadmin';
+  if (safeCompare(pwd, getEnvVar('MANAGER_PASSWORD'))) return 'manager';
   return null;
 }
 

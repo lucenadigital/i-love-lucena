@@ -1,5 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { unstable_cache } from 'next/cache';
+import { getEnvVar } from '@/lib/env';
 
 export interface AdvisoryBanner {
   id: number;
@@ -20,9 +21,9 @@ function safeHttpsUrl(u: string | null): string | undefined {
 
 export const getActiveAdvisories = unstable_cache(
   async (): Promise<AdvisoryBanner[]> => {
-    if (!process.env.DATABASE_URL) return [];
+    if (!getEnvVar('DATABASE_URL')) return [];
     try {
-      const sql = neon(process.env.DATABASE_URL);
+      const sql = neon(getEnvVar('DATABASE_URL')!);
       const rows = await sql`
         SELECT id, title, source_label, source_url
         FROM advisories

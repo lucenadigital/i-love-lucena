@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
 import { revalidateTag, revalidatePath } from 'next/cache';
+import { getEnvVar } from '@/lib/env';
 
 export async function POST(req: Request) {
   try {
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Nickname and comment are required.' }, { status: 400 });
     }
 
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
     const inserted = await sql`
       INSERT INTO community_comments (post_id, nickname, comment)
       VALUES (${postId}, ${nickname}, ${comment})
