@@ -42,29 +42,6 @@ const SERVICE_CATEGORIES = [
 ];
 
 const FEATURED_PROS = [
-  {
-    id: 1,
-    name: "Chef Roman's Fiesta & Catering",
-    category: 'Private Chef • Fiesta / Events',
-    barangay: 'Ibabang Dupay, Lucena City',
-    price: 'From ₱4,500',
-    rating: '4.9 (42)',
-  },
-  {
-    id: 2,
-    name: 'Lucena Party Needs & Balloon Decors',
-    category: 'Party & Event Supplies',
-    barangay: 'Gulang-Gulang, Lucena City',
-    price: 'From ₱2,500',
-    rating: '4.8 (31)',
-  },
-  {
-    id: 3,
-    name: 'Dr. Santos Dental Clinic',
-    category: 'Dentist • General & Cosmetic',
-    barangay: 'Dulong Bayan (Near SM City Lucena)',
-    price: 'Consultation ₱500',
-    rating: '4.9 (58)',
-  },
+
 ];
 

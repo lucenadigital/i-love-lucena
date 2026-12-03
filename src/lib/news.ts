@@ -105,10 +105,17 @@ export async function getLucenaNews(): Promise<NewsItem[]> {
 
 
 export async function getLucenaAdvisories(): Promise<NewsItem[]> {
-  return fetchGoogleRss(
+  const googleItems = await fetchGoogleRss(
     '("Lucena City" OR "Lucena") ("Walang Pasok" OR "class suspension" OR "CDRRMO" OR "PAGASA" OR "signal no") when:3d',
     3
   );
+  if (googleItems.length > 0) return googleItems;
+
+  return fetchBingRss(
+    'Lucena City Quezon PAGASA rainfall warning class suspension walang pasok',
+    3
+  );
 }
+
 
 
