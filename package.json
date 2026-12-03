@@ -11,6 +11,7 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@opennextjs/cloudflare": "^1.20.19",
     "@serwist/next": "^9.6.0",
     "fast-xml-parser": "^5.12.1",
