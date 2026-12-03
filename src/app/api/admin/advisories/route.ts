@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
 import { revalidateTag, revalidatePath } from 'next/cache';
 import crypto from 'crypto';
+import { getEnvVar } from '@/lib/env';
 
 function timingSafeMatch(input: string, secret: string | undefined): boolean {
   if (!secret || !input) return false;
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
     const rows = await sql`
       SELECT id, title, source_label, source_url, active, expires_at, created_at
       FROM advisories
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
     const hours = Number(hoursValid) || 24;
     const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
 
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
     const inserted = await sql`
       INSERT INTO advisories (title, source_label, source_url, active, expires_at)
       VALUES (
@@ -107,7 +108,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Missing advisory ID' }, { status: 400 });
     }
 
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
     await sql`
       UPDATE advisories
       SET active = false

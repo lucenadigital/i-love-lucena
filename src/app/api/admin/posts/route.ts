@@ -3,6 +3,7 @@ import { neon } from '@neondatabase/serverless';
 import { revalidateTag, revalidatePath } from 'next/cache';
 import { timingSafeEqual } from 'crypto';
 import { sanitizePostImage } from '@/lib/community';
+import { getEnvVar } from '@/lib/env';
 
 function safeCompare(a: string, b?: string): boolean {
   if (!b) return false;
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   const role = getAuthorizedRole(req);
   if (!role) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const sql = neon(process.env.DATABASE_URL!);
+  const sql = neon(getEnvVar('DATABASE_URL')!);
   const posts = await sql`
     SELECT id, author_role, content, image_data, created_at
     FROM community_posts
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Please add text or an image.' }, { status: 400 });
     }
 
-    const sql = neon(process.env.DATABASE_URL!);
+    const sql = neon(getEnvVar('DATABASE_URL')!);
     const authorLabel = role === 'superadmin' ? 'Admin' : 'Manager';
 
     const inserted = await sql`
@@ -85,7 +86,7 @@ export async function DELETE(req: Request) {
   const { searchParams } = new URL(req.url);
   const postId = Number(searchParams.get('postId'));
   const commentId = Number(searchParams.get('commentId'));
-  const sql = neon(process.env.DATABASE_URL!);
+  const sql = neon(getEnvVar('DATABASE_URL')!);
 
   if (Number.isInteger(postId) && postId > 0) {
     await sql`DELETE FROM community_posts WHERE id = ${postId}`;

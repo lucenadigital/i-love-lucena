@@ -55,10 +55,54 @@ async function fetchGoogleRss(query: string, limit: number): Promise<NewsItem[]>
     return [];
   }
 }
+async function fetchBingRss(query: string, limit: number): Promise<NewsItem[]> {
+  const url = new URL('https://bing.com');
+  url.searchParams.set('q', query);
+  url.searchParams.set('format', 'rss');
+  url.searchParams.set('mkt', 'en-PH');
+
+  try {
+    const res = await fetch(url.toString(), {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      },
+      cache: 'no-store',
+    });
+
+    if (!res.ok) return [];
+
+    const xml = await res.text();
+    const parser = new XMLParser({ ignoreAttributes: false });
+    const parsed = parser.parse(xml);
+    const rawItems = parsed?.rss?.channel?.item || [];
+    const items = Array.isArray(rawItems) ? rawItems : [rawItems];
+
+    return items.slice(0, limit).map((item: any) => ({
+      title: item.title || '',
+      link: item.link,
+      pubDate: item.pubDate
+        ? new Date(item.pubDate).toLocaleDateString('en-PH', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          })
+        : 'Recent',
+      source: item['news:Source'] || 'Local News',
+    }));
+  } catch {
+    return [];
+  }
+}
+
 
 export async function getLucenaNews(): Promise<NewsItem[]> {
-  return fetchGoogleRss('("Lucena City" OR "Quezon Province") when:30d', 15);
+  const googleItems = await fetchGoogleRss('("Lucena City" OR "Quezon Province") when:30d', 15);
+  if (googleItems.length > 0) return googleItems;
+
+  return fetchBingRss('Lucena City Quezon news', 15);
 }
+
 
 export async function getLucenaAdvisories(): Promise<NewsItem[]> {
   return fetchGoogleRss(
