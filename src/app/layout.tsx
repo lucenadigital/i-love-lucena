@@ -14,13 +14,39 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ilovelucena.com"),
   title: "I Love Lucena — Local News, Nostalgia & Services Near You",
   description:
     "Your daily guide to Lucena City & Quezon news, nostalgia, community updates, and trusted local services near you.",
   verification: {
     google: "LXPHVVVlj3gH59GcZBV_pZDu-ILR7ctQCZHmdlt4cxQ",
   },
+  openGraph: {
+    title: "I Love Lucena — Local News, Nostalgia & Services Near You",
+    description:
+      "Your daily guide to Lucena City & Quezon news, nostalgia, community updates, and trusted local services near you.",
+    url: "/",
+    siteName: "I Love Lucena",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "I Love Lucena — Local News, Nostalgia & Services Near You",
+      },
+    ],
+    locale: "en_PH",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "I Love Lucena — Local News, Nostalgia & Services Near You",
+    description:
+      "Your daily guide to Lucena City & Quezon news, nostalgia, community updates, and trusted local services near you.",
+    images: ["/og-image.jpg"],
+  },
 };
+
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
