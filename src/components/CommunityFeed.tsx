@@ -83,9 +83,8 @@ export default function CommunityFeed({ initialPosts }: { initialPosts: Communit
     <div className="space-y-3 mb-6">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-slate-900">Community Updates</h2>
-        <span className="text-xs text-teal-700 font-medium">I Love Lucena</span>
+        <span className="text-xs text-teal-700 font-medium">Do you remember this?</span>
       </div>
-
       <div className="space-y-3">
         {posts.map((post) => {
           const isExpanded = openComments[post.id] ?? post.comments.length <= 2;
@@ -98,7 +97,7 @@ export default function CommunityFeed({ initialPosts }: { initialPosts: Communit
               <div className="p-4 space-y-2.5">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1 font-bold text-teal-700">
-                    I Love Lucena {post.author_role}
+                    {post.author_role}
                     <BadgeCheck className="w-3.5 h-3.5 text-teal-600" />
                   </span>
                   <time dateTime={post.created_at}>
@@ -213,6 +212,7 @@ export default function CommunityFeed({ initialPosts }: { initialPosts: Communit
           );
         })}
       </div>
+      
     </div>
   );
 }

@@ -331,13 +331,13 @@ export default function LucenaApp({
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
             <section className="xl:col-span-7 space-y-3">
+              <CommunityFeed initialPosts={initialPosts} />
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">Latest Lucena & Quezon News</h2>
                 <span className="text-xs text-teal-700 font-medium">
                   {filteredNews.length} updates
                 </span>
               </div>
-              <CommunityFeed initialPosts={initialPosts} />
               {filteredNews.length === 0 ? (
                 <div className="bg-white p-4 rounded-xl border border-slate-200 text-sm text-slate-500">
                   No news articles matched your search.

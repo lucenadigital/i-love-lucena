@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     }
 
     const sql = neon(getEnvVar('DATABASE_URL')!);
-    const authorLabel = role === 'superadmin' ? 'Admin' : 'Manager';
+    const authorLabel = role === 'superadmin' ? 'Mamang Julian' : 'Aleng Uta';
 
     const inserted = await sql`
       INSERT INTO community_posts (author_role, content, image_data)
