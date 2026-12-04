@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import Script from "next/script"; 
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,6 +17,9 @@ export const metadata: Metadata = {
   title: "I Love Lucena — Local News, Nostalgia & Services Near You",
   description:
     "Your daily guide to Lucena City & Quezon news, nostalgia, community updates, and trusted local services near you.",
+  verification: {
+    google: "LXPHVVVlj3gH59GcZBV_pZDu-ILR7ctQCZHmdlt4cxQ",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,6 +31,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}
+
+        {/* Cloudflare Web Analytics */}
+        <Script
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "740168242bd443b7a041d019ab8ee991"}'
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );

@@ -141,7 +141,41 @@ export default function LucenaApp({
       h.number.toLowerCase().includes(query)
   );
 
-  const topRssAdvisory = rssAdvisories[0];
+  //const topRssAdvisory = rssAdvisories[0];
+  const topRssAdvisory = rssAdvisories.find((item) => {
+    // 1. Must mention Lucena or Quezon (filters out Cavite, Laguna, etc.)
+    const isLocal = /lucena|quezon/i.test(item.title);
+    if (!isLocal) return false;
+
+    // 2. Must be published within the last 48 hours
+    const publishedTime = Date.parse(item.pubDate);
+    if (Number.isNaN(publishedTime)) return false;
+    const ageInHours = (Date.now() - publishedTime) / (1000 * 60 * 60);
+    return ageInHours >= 0 && ageInHours <= 48;
+  }); 
+  /*
+  const matchedRssAdvisory = rssAdvisories.find((item) => {
+    // 1. Must mention Lucena or Quezon (filters out Cavite, Laguna, etc.)
+    const isLocal = /lucena|quezon/i.test(item.title);
+    if (!isLocal) return false;
+
+    // 2. Must be published within the last 48 hours
+    const publishedTime = Date.parse(item.pubDate);
+    if (Number.isNaN(publishedTime)) return false;
+    const ageInHours = (Date.now() - publishedTime) / (1000 * 60 * 60);
+    return ageInHours >= -12 && ageInHours <= 48; // -12 buffer handles timezone differences
+  });
+
+  // TEMPORARY FALLBACK: Remove this object later when you want the banner hidden during quiet days
+  const FALLBACK_ADVISORY = {
+    title: "No active class suspensions or weather alerts in Lucena City today. Stay safe!",
+    link: "",
+    source: "I Love Lucena",
+    pubDate: "",
+  };
+
+  const topRssAdvisory = matchedRssAdvisory || FALLBACK_ADVISORY;*/
+
   const topPinned = pinnedAdvisories[0];
 
   return (
