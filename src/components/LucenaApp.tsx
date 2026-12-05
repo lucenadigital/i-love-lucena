@@ -8,6 +8,8 @@ import { EMERGENCY_HOTLINES, LocalPro, ServiceCategory } from '@/data/directory'
 import { getDistanceKm } from '@/lib/distance';
 import CommunityFeed from '@/components/CommunityFeed';
 import { CommunityPost } from '@/lib/community';
+import UserProfileSidebar from '@/components/UserProfileSidebar';
+import LucenaQuizCard from '@/components/LucenaQuizCard';
 import {
   LayoutGrid,
   ChefHat,
@@ -268,6 +270,7 @@ export default function LucenaApp({
       </nav>
       <div className="max-w-[1440px] mx-auto px-4 pt-5 flex flex-col lg:flex-row gap-6 items-start">
         <aside className="hidden lg:block w-64 shrink-0 sticky top-20 space-y-4">
+          <UserProfileSidebar />
           <div className="bg-white rounded-2xl border border-slate-200 p-2 space-y-1">
             <p className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Menu & Services
@@ -365,6 +368,10 @@ export default function LucenaApp({
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
             <section className="xl:col-span-7 space-y-3">
+              <div className="lg:hidden">
+                <UserProfileSidebar compact />
+              </div>              
+              <LucenaQuizCard />
               <CommunityFeed initialPosts={initialPosts} />
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">Latest Lucena & Quezon News</h2>

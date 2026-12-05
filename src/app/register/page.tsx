@@ -278,7 +278,7 @@ function RegisterFormContent() {
           To verify ownership, please ensure the mobile number or Facebook Page link you enter
           matches your official public business page (or message{' '}
           <a
-            href="https://facebook.com"
+            href="https://www.facebook.com/ilovelucena"
             target="_blank"
             rel="noopener noreferrer"
             className="font-semibold text-teal-700 underline"

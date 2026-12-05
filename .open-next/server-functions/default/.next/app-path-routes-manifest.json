@@ -1,0 +1,15 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/admin/page": "/admin",
+  "/api/admin/advisories/route": "/api/admin/advisories",
+  "/api/admin/posts/route": "/api/admin/posts",
+  "/api/admin/route": "/api/admin",
+  "/api/community/comments/route": "/api/community/comments",
+  "/api/register/route": "/api/register",
+  "/apple-icon.png/route": "/apple-icon.png",
+  "/icon.png/route": "/icon.png",
+  "/manifest.webmanifest/route": "/manifest.webmanifest",
+  "/page": "/",
+  "/register/page": "/register"
+}
