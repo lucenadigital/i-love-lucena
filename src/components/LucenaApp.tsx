@@ -233,7 +233,7 @@ export default function LucenaApp({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search news, chefs, organizers, dentists..."
+              placeholder="Search Lucena"
               className="w-full pl-9 pr-3 py-2 text-base bg-slate-100 rounded-full border border-transparent focus:border-teal-600 focus:bg-white outline-none"
             />
           </div>
@@ -377,14 +377,14 @@ export default function LucenaApp({
                   No news articles matched your search.
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {filteredNews.map((item, idx) => (
                     <a
                       key={idx}
                       href={item.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block bg-white p-4 rounded-xl border border-slate-200 hover:border-teal-600 transition"
+                      className="block bg-white p-4 -rounded-xl border border-transparent hover:border-teal-600 transition"
                     >
                       <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
                         <span className="font-semibold text-teal-700">{item.source}</span>
