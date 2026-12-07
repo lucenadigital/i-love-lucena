@@ -72,6 +72,22 @@ const fetchApprovedFromDb = unstable_cache(
   { revalidate: 300, tags: ['local-pros'] }
 );
 
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export async function getApprovedPros(): Promise<LocalPro[]> {
-  return fetchApprovedFromDb();
+  const allPros = await fetchApprovedFromDb();
+
+  // Keep verified business owners at the top (shuffled among themselves),
+  // and shuffle all remaining listings fairly underneath
+  const verifiedPros = shuffleArray(allPros.filter((p) => p.verified));
+  const otherPros = shuffleArray(allPros.filter((p) => !p.verified));
+
+  return [...verifiedPros, ...otherPros];
 }
