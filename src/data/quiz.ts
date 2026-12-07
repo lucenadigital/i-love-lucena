@@ -139,17 +139,6 @@ export const LUCENA_QUIZ_QUESTIONS: QuizQuestion[] = [
     correctIndex: 1,
   },
   {
-    id: 'q-abuyog',
-    question: 'Kung taga-Lucena ka, ano ang ibig sabihin kapag sinabing "abuyog" o "inaabuyog"?',
-    choices: [
-      'Pinapatulog o idinuduyan ang bata',
-      'Pinapagalitan nang malakas',
-      'Inuutusan bumili sa tindahan',
-      'Binibihisan para sa fiesta',
-    ],
-    correctIndex: 0,
-  },
-  {
     id: 'q-balinghoy',
     question: 'Kung taga-Lucena ka, anong halamang-ugat ang tinatawag na "balinghoy"?',
     choices: [
@@ -170,17 +159,6 @@ export const LUCENA_QUIZ_QUESTIONS: QuizQuestion[] = [
       'Katas ng saging na saba',
     ],
     correctIndex: 1,
-  },
-  {
-    id: 'q-balisongsong',
-    question: 'Kung taga-Lucena ka, ano ang "balisongsong"?',
-    choices: [
-      'Kakaning nakabalot sa dahon ng saging na hugis apa (cone)',
-      'Matulis na kutsilyo sa kusina',
-      'Uri ng hangin kapag may bagyo',
-      'Basket na yari sa kawayan',
-    ],
-    correctIndex: 0,
   },
   {
     id: 'q-budin',
@@ -208,23 +186,12 @@ export const LUCENA_QUIZ_QUESTIONS: QuizQuestion[] = [
     id: 'q-hulas',
     question: 'Kung taga-Lucena ka, ano ang pakiramdam kapag sinabing "hulas na hulas ka na"?',
     choices: [
-      'Busog na busog sa handaan',
-      'Pawisan, malagkit, at pagod sa init',
+      'Pawisan, malagkit, at pagod sa init.',
+      'Malinaw na ang isip at hindi na lasing sa alak.',
       'Giniginaw sa lamig ng ulan',
-      'Antok na antok na',
+      'Busog na busog sa pulutan o handaan',
     ],
     correctIndex: 1,
-  },
-  {
-    id: 'q-karibok',
-    question: 'Kung taga-Lucena ka, ano ang ibig sabihin ng "nagkakaribok"?',
-    choices: [
-      'Nagkakagulo o nagmamadali nang sabay-sabay',
-      'Nagtatawanan nang malakas',
-      'Nag-iinuman sa kanto',
-      'Natutulog nang mahimbing',
-    ],
-    correctIndex: 0,
   },
   {
     id: 'q-lukban',
@@ -253,20 +220,9 @@ export const LUCENA_QUIZ_QUESTIONS: QuizQuestion[] = [
     question: 'Kung taga-Lucena ka, ano ang ibig sabihin kapag sinabing "mabanas"?',
     choices: [
       'Mainit at maalinsangan ang panahon',
-      'Maulan at maputik ang kalsada',
+      'Mayabang.',
       'Mahangin sa tabing-dagat',
       'Madilim na ang langit',
-    ],
-    correctIndex: 0,
-  },
-  {
-    id: 'q-kalamay-hati',
-    question: 'Kung taga-Lucena ka, ano ang "kalamay-hati"?',
-    choices: [
-      'Malagkit na kakaning luto sa gata at panutsa na may latik',
-      'Sabaw ng tulya na may malunggay',
-      'Pritong saging na may asukal',
-      'Sinangag na may tuyo',
     ],
     correctIndex: 0,
   },
@@ -282,24 +238,13 @@ export const LUCENA_QUIZ_QUESTIONS: QuizQuestion[] = [
     correctIndex: 0,
   },
   {
-    id: 'q-sakol',
-    question: 'Kung taga-Lucena ka, ano ang ibig sabihin ng "nakasakol"?',
-    choices: [
-      'Kumakain gamit ang kamay (naka-kamay)',
-      'Nakaupo sa hagdanan',
-      'Nakapayong habang naglalakad',
-      'Nakatago sa likod ng pinto',
-    ],
-    correctIndex: 0,
-  },
-  {
     id: 'q-pangkal',
     question: 'Kung taga-Lucena ka, ano ang tawag sa taong "pangkal"?',
     choices: [
       'Tamad o ayaw kumilos',
       'Masipag magtrabaho',
       'Madaldal sa kapitbahay',
-      'Kuripot sa pera',
+      'Hindi marunong o walang kakayahan.',
     ],
     correctIndex: 0,
   },
@@ -319,22 +264,22 @@ export const LUCENA_QUIZ_QUESTIONS: QuizQuestion[] = [
     question: 'Kung taga-Lucena ka, anong dalawang ilog ang nakapalibot sa poblacion ng Lucena City?',
     choices: [
       'Iyam at Dumacaa',
-      'Pasig at Marikina',
-      'Pagsanjan at Pansipit',
-      'Agno at Pampanga',
+      'Isabang at Alitao',
+      'Morong at Ransohan',
+      'Talolong at Ipil',
     ],
     correctIndex: 0,
   },
   {
-    id: 'q-hardinero',
-    question: 'Kung taga-Lucena ka, anong sikat na kainan sa bayan ang kilala sa classic mami, siopao, at pancit ng mga batang Lucena?',
+    id: 'q-welcome-arch',
+    question: 'Kung taga-Lucena ka, saan makikita ang arko ng may nakalagay nga "Welcome to the city of Lucena"?',
     choices: [
-      'Hardinero / De Luxe',
-      'Max’s Restaurant',
-      'Aristocrat',
-      'Savory',
+      'Nañagas at Luisa',
+      'BJMP Dalahican Rd',
+      'Quezon High at West 1',
+      'Crossing Diversion Road',
     ],
-    correctIndex: 0,
+    correctIndex: 2,
   },
 
 ];

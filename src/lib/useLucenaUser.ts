@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 export const NICKNAME_STORAGE_KEY = 'ilovelucena_nickname';
 const AVATAR_STORAGE_KEY = 'ilovelucena_avatar';
 const QUIZ_PROGRESS_KEY = 'ilovelucena_quiz_v1';
+const VISITOR_ID_KEY = 'ilovelucena_visitor_id';
 const SYNC_EVENT = 'ilovelucena:user-sync';
 
 export const LUCENA_AVATARS = [
@@ -34,6 +35,13 @@ const DEFAULT_PROGRESS: QuizProgress = {
   questionsAttempted: 0,
 };
 
+function generateVisitorId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
 function sanitizeProgress(raw: unknown): QuizProgress {
   if (!raw || typeof raw !== 'object') return DEFAULT_PROGRESS;
   const obj = raw as Record<string, unknown>;
@@ -61,12 +69,20 @@ function sanitizeProgress(raw: unknown): QuizProgress {
 
 export function useLucenaUser() {
   const [mounted, setMounted] = useState(false);
+  const [visitorId, setVisitorId] = useState('');
   const [nickname, setNicknameState] = useState('');
   const [avatarIndex, setAvatarIndex] = useState(0);
   const [progress, setProgressState] = useState<QuizProgress>(DEFAULT_PROGRESS);
 
   const loadFromStorage = useCallback(() => {
     try {
+      let savedVisitorId = localStorage.getItem(VISITOR_ID_KEY);
+      if (!savedVisitorId || !/^[a-zA-Z0-9_-]{16,64}$/.test(savedVisitorId)) {
+        savedVisitorId = generateVisitorId();
+        localStorage.setItem(VISITOR_ID_KEY, savedVisitorId);
+      }
+      setVisitorId(savedVisitorId);
+
       const savedNick = localStorage.getItem(NICKNAME_STORAGE_KEY);
       if (typeof savedNick === 'string') {
         setNicknameState(savedNick.slice(0, 40));
@@ -145,6 +161,7 @@ export function useLucenaUser() {
 
   return {
     mounted,
+    visitorId,
     nickname,
     updateNickname,
     avatar: LUCENA_AVATARS[avatarIndex] || LUCENA_AVATARS[0],
