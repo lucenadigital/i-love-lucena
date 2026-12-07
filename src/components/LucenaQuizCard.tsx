@@ -10,9 +10,13 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { LUCENA_QUIZ_QUESTIONS, type QuizQuestion } from '@/data/quiz';
-import { useLucenaUser } from '@/lib/useLucenaUser';
-import { DEFAULT_QUIZ_ID, type QuizStats } from '@/lib/quiz-stats';
+import { useLucenaUser, DEFAULT_PROGRESS } from '@/lib/useLucenaUser';
+import {
+  DEFAULT_QUIZ_ID,
+  type QuizQuestion,
+  type QuizSet,
+  type QuizStats,
+} from '@/lib/quiz-types';
 import QuizStatsBadge, { QUIZ_STATS_UPDATED_EVENT } from '@/components/QuizStatsBadge';
 
 const QUESTION_TIME_SECONDS = 15;
@@ -48,29 +52,38 @@ function shuffleQuestionChoices(q: QuizQuestion): ShuffledQuestion {
 
 export default function LucenaQuizCard({
   initialStats,
-  quizId = DEFAULT_QUIZ_ID,
+  quizSets = [],
 }: {
   initialStats?: QuizStats;
-  quizId?: string;
+  quizSets?: QuizSet[];
 }) {
-  const { mounted, visitorId, progress, updateProgress } = useLucenaUser();
+  const { mounted, visitorId, progressMap, updateQuizProgress } = useLucenaUser();
+  const [activeQuizId, setActiveQuizId] = useState<string>(
+    quizSets[0]?.id ?? DEFAULT_QUIZ_ID
+  );
   const [currentQuestion, setCurrentQuestion] = useState<ShuffledQuestion | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [status, setStatus] = useState<AnswerStatus>('unanswered');
   const [timeLeft, setTimeLeft] = useState(QUESTION_TIME_SECONDS);
   const [isTimedQuestion, setIsTimedQuestion] = useState(false);
   const [shaking, setShaking] = useState(false);
-  const initializedRef = useRef(false);
-  const hasRecordedStartRef = useRef(false);
+  const loadedQuizIdRef = useRef<string | null>(null);
+  const recordedStartForQuizRef = useRef<Record<string, boolean>>({});
+
+  const activeQuiz =
+    quizSets.find((q) => q.id === activeQuizId) ?? quizSets[0] ?? null;
+  const quizId = activeQuiz?.id ?? DEFAULT_QUIZ_ID;
+  const questions = activeQuiz?.questions ?? [];
+  const progress = progressMap[quizId] ?? DEFAULT_PROGRESS;
 
   const trackQuizEvent = useCallback(
-    async (action: 'start' | 'attempt' | 'complete') => {
+    async (targetQuizId: string, action: 'start' | 'attempt' | 'complete') => {
       if (!visitorId) return;
       try {
         const res = await fetch('/api/quiz-stats', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ visitorId, quizId, action }),
+          body: JSON.stringify({ visitorId, quizId: targetQuizId, action }),
         });
         if (res.ok) {
           const updated: QuizStats = await res.json();
@@ -79,10 +92,10 @@ export default function LucenaQuizCard({
           );
         }
       } catch {
-        // Non-blocking: never interrupt gameplay if analytics fails
+        // Non-blocking: never interrupt gameplay
       }
     },
-    [visitorId, quizId]
+    [visitorId]
   );
 
   const triggerFeedbackShake = useCallback(() => {
@@ -99,12 +112,14 @@ export default function LucenaQuizCard({
 
   const pickNextQuestion = useCallback(
     (
+      targetQuizId: string,
+      questionPool: QuizQuestion[],
       answeredIds: string[],
       seenThisPass: string[],
       excludeId?: string,
       enforceTimer = false
     ) => {
-      const unanswered = LUCENA_QUIZ_QUESTIONS.filter((q) => !answeredIds.includes(q.id));
+      const unanswered = questionPool.filter((q) => !answeredIds.includes(q.id));
 
       if (unanswered.length === 0) {
         setCurrentQuestion(null);
@@ -120,7 +135,7 @@ export default function LucenaQuizCard({
         if (candidates.length === 0) {
           candidates = unanswered;
         }
-        updateProgress((prev) => ({ ...prev, seenThisPass: [] }));
+        updateQuizProgress(targetQuizId, (prev) => ({ ...prev, seenThisPass: [] }));
       }
 
       const chosen = candidates[Math.floor(Math.random() * candidates.length)];
@@ -130,18 +145,29 @@ export default function LucenaQuizCard({
       setTimeLeft(QUESTION_TIME_SECONDS);
       setIsTimedQuestion(enforceTimer);
     },
-    [updateProgress]
+    [updateQuizProgress]
   );
 
   useEffect(() => {
-    if (!mounted || initializedRef.current) return;
-    initializedRef.current = true;
-    const hasPlayedBefore = progress.questionsAttempted > 0;
+    if (!mounted || !activeQuiz) return;
+    if (loadedQuizIdRef.current === activeQuiz.id) return;
+
+    loadedQuizIdRef.current = activeQuiz.id;
+    const quizProg = progressMap[activeQuiz.id] ?? DEFAULT_PROGRESS;
+    const hasPlayedBefore = quizProg.questionsAttempted > 0;
     if (hasPlayedBefore) {
-      hasRecordedStartRef.current = true;
+      recordedStartForQuizRef.current[activeQuiz.id] = true;
     }
-    pickNextQuestion(progress.answeredIds, progress.seenThisPass, undefined, hasPlayedBefore);
-  }, [mounted, progress, pickNextQuestion]);
+
+    pickNextQuestion(
+      activeQuiz.id,
+      activeQuiz.questions,
+      quizProg.answeredIds,
+      quizProg.seenThisPass,
+      undefined,
+      hasPlayedBefore
+    );
+  }, [mounted, activeQuiz, progressMap, pickNextQuestion]);
 
   useEffect(() => {
     if (!currentQuestion || !isTimedQuestion || status !== 'unanswered') return;
@@ -152,11 +178,14 @@ export default function LucenaQuizCard({
           window.clearInterval(timer);
           setStatus('timeout');
           triggerFeedbackShake();
-          if (!hasRecordedStartRef.current && progress.questionsAttempted === 0) {
-            hasRecordedStartRef.current = true;
-            void trackQuizEvent('start');
+          if (
+            !recordedStartForQuizRef.current[quizId] &&
+            progress.questionsAttempted === 0
+          ) {
+            recordedStartForQuizRef.current[quizId] = true;
+            void trackQuizEvent(quizId, 'start');
           }
-          updateProgress((p) => ({
+          updateQuizProgress(quizId, (p) => ({
             ...p,
             seenThisPass: p.seenThisPass.includes(currentQuestion.id)
               ? p.seenThisPass
@@ -176,15 +205,22 @@ export default function LucenaQuizCard({
     isTimedQuestion,
     status,
     triggerFeedbackShake,
-    updateProgress,
+    updateQuizProgress,
+    quizId,
     progress.questionsAttempted,
     trackQuizEvent,
   ]);
 
-  if (!mounted) return null;
+  if (!mounted || !activeQuiz || questions.length === 0) return null;
 
-  const totalQuestions = LUCENA_QUIZ_QUESTIONS.length;
+  const totalQuestions = questions.length;
   const completedCount = progress.answeredIds.length;
+
+  const handleSwitchQuiz = (nextId: string) => {
+    if (nextId === quizId) return;
+    loadedQuizIdRef.current = null;
+    setActiveQuizId(nextId);
+  };
 
   const handleSelectChoice = (idx: number) => {
     if (!currentQuestion || status !== 'unanswered') return;
@@ -192,9 +228,9 @@ export default function LucenaQuizCard({
     setSelectedIndex(idx);
     const isCorrect = idx === currentQuestion.correctIndex;
 
-    if (!hasRecordedStartRef.current && progress.questionsAttempted === 0) {
-      hasRecordedStartRef.current = true;
-      void trackQuizEvent('start');
+    if (!recordedStartForQuizRef.current[quizId] && progress.questionsAttempted === 0) {
+      recordedStartForQuizRef.current[quizId] = true;
+      void trackQuizEvent(quizId, 'start');
     }
 
     if (isCorrect) {
@@ -203,10 +239,10 @@ export default function LucenaQuizCard({
       const nextAnsweredCount = alreadyAnswered ? completedCount : completedCount + 1;
 
       if (!alreadyAnswered && nextAnsweredCount >= totalQuestions) {
-        void trackQuizEvent('complete');
+        void trackQuizEvent(quizId, 'complete');
       }
 
-      updateProgress((p) => ({
+      updateQuizProgress(quizId, (p) => ({
         ...p,
         answeredIds: p.answeredIds.includes(currentQuestion.id)
           ? p.answeredIds
@@ -220,7 +256,7 @@ export default function LucenaQuizCard({
     } else {
       setStatus('wrong');
       triggerFeedbackShake();
-      updateProgress((p) => ({
+      updateQuizProgress(quizId, (p) => ({
         ...p,
         seenThisPass: p.seenThisPass.includes(currentQuestion.id)
           ? p.seenThisPass
@@ -233,6 +269,8 @@ export default function LucenaQuizCard({
 
   const handleNextQuestion = () => {
     pickNextQuestion(
+      quizId,
+      questions,
       progress.answeredIds,
       progress.seenThisPass,
       currentQuestion?.id,
@@ -241,29 +279,56 @@ export default function LucenaQuizCard({
   };
 
   const handlePlayAgain = () => {
-    void trackQuizEvent('attempt');
-    updateProgress((p) => ({
+    void trackQuizEvent(quizId, 'attempt');
+    updateQuizProgress(quizId, (p) => ({
       ...p,
       answeredIds: [],
       seenThisPass: [],
     }));
-    initializedRef.current = false;
-    pickNextQuestion([], [], currentQuestion?.id, true);
+    pickNextQuestion(quizId, questions, [], [], currentQuestion?.id, true);
   };
+  const renderQuizSwitcher = () => {
+    if (quizSets.length <= 1) return null;
+    return (
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {quizSets.map((set) => {
+          const isActive = set.id === quizId;
+          return (
+            <button
+              key={set.id}
+              type="button"
+              onClick={() => handleSwitchQuiz(set.id)}
+              className={`px-2.5 py-1 rounded-full text-xs font-bold transition ${
+                isActive
+                  ? 'bg-[#1B365D] text-white shadow-2xs'
+                  : 'bg-white/80 text-slate-700 border border-[#A0E0EF] hover:bg-white'
+              }`}
+            >
+              {set.shortLabel}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   if (!currentQuestion) {
     return (
       <div className="bg-[#A0E0EF]/25 rounded-2xl border-2 border-[#A0E0EF] p-5 mb-5 space-y-3 shadow-xs">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700">
             <Sparkles className="w-4 h-4" /> Certified Batang Lucena!
           </span>
-          <span className="text-xs font-semibold text-slate-500">
-            {completedCount}/{totalQuestions} Mastered
-          </span>
+          <div className="flex items-center gap-2">
+            {renderQuizSwitcher()}
+            <span className="text-xs font-semibold text-slate-500">
+              {completedCount}/{totalQuestions} Mastered
+            </span>
+          </div>
         </div>
 
         <p className="text-lg font-bold text-slate-900 leading-snug">
-          Ang galing! Nasagot mo nang tama ang lahat ng tanong tungkol sa Lucena!
+          Ang galing! Nasagot mo nang tama ang lahat ng tanong sa {activeQuiz.title}!
         </p>
 
         <div className="flex items-center justify-between pt-2 border-t border-slate-100">
@@ -282,7 +347,10 @@ export default function LucenaQuizCard({
         </div>
 
         <div className="pt-2 border-t border-[#A0E0EF]/60">
-          <QuizStatsBadge initialStats={initialStats} quizId={quizId} />
+          <QuizStatsBadge
+            initialStats={quizId === DEFAULT_QUIZ_ID ? initialStats : undefined}
+            quizId={quizId}
+          />
         </div>
       </div>
     );
@@ -301,7 +369,7 @@ export default function LucenaQuizCard({
         <div className="h-2 w-full bg-amber-100">
           <div
             className={`h-full transition-all duration-1000 linear ${
-              timeLeft <= 3
+              timeLeft <= 4
                 ? 'bg-rose-600'
                 : timeLeft <= 8
                 ? 'bg-orange-500'
@@ -313,11 +381,14 @@ export default function LucenaQuizCard({
       )}
 
       <div className="p-4 sm:p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#A0E0EF] text-sky-950 text-xs font-bold">
-            <HelpCircle className="w-3.5 h-3.5 text-sky-700" />
-            Lucenahin Quiz ({completedCount}/{totalQuestions})
-          </span>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#A0E0EF] text-sky-950 text-xs font-bold">
+              <HelpCircle className="w-3.5 h-3.5 text-sky-700" />
+              {activeQuiz.title} ({completedCount}/{totalQuestions})
+            </span>
+            {renderQuizSwitcher()}
+          </div>
 
           {isTimedQuestion && status === 'unanswered' ? (
             <span
@@ -337,7 +408,7 @@ export default function LucenaQuizCard({
           )}
         </div>
 
-        <h3 className="text-[20px] lg:text-[28px] font-medium text-slate-900 leading-snug">
+        <h3 className="text-[22px] lg:text-[28px] font-medium text-slate-900 leading-snug">
           {currentQuestion.question}
         </h3>
 
@@ -372,7 +443,7 @@ export default function LucenaQuizCard({
                 type="button"
                 disabled={isLocked}
                 onClick={() => handleSelectChoice(idx)}
-                className={`w-full text-left px-3.5 py-1.5 sm:py-2.5 rounded-xl border text-sm transition flex items-start gap-2.5 ${buttonStyle} ${
+                className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition flex items-start gap-2.5 ${buttonStyle} ${
                   isLocked ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
                 }`}
               >
@@ -422,7 +493,10 @@ export default function LucenaQuizCard({
         )}
 
         <div className="pt-2 border-t border-[#A0E0EF]/60">
-          <QuizStatsBadge initialStats={initialStats} quizId={quizId} />
+          <QuizStatsBadge
+            initialStats={quizId === DEFAULT_QUIZ_ID ? initialStats : undefined}
+            quizId={quizId}
+          />
         </div>
       </div>
     </div>

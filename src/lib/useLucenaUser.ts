@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { DEFAULT_QUIZ_ID } from '@/lib/quiz-types';
 
 export const NICKNAME_STORAGE_KEY = 'ilovelucena_nickname';
 const AVATAR_STORAGE_KEY = 'ilovelucena_avatar';
-const QUIZ_PROGRESS_KEY = 'ilovelucena_quiz_v1';
+const LEGACY_QUIZ_PROGRESS_KEY = 'ilovelucena_quiz_v1';
+const MULTI_QUIZ_PROGRESS_KEY = 'ilovelucena_quizzes_v2';
 const VISITOR_ID_KEY = 'ilovelucena_visitor_id';
 const SYNC_EVENT = 'ilovelucena:user-sync';
 
@@ -27,7 +29,7 @@ export interface QuizProgress {
   questionsAttempted: number;
 }
 
-const DEFAULT_PROGRESS: QuizProgress = {
+export const DEFAULT_PROGRESS: QuizProgress = {
   answeredIds: [],
   seenThisPass: [],
   correctCount: 0,
@@ -72,7 +74,7 @@ export function useLucenaUser() {
   const [visitorId, setVisitorId] = useState('');
   const [nickname, setNicknameState] = useState('');
   const [avatarIndex, setAvatarIndex] = useState(0);
-  const [progress, setProgressState] = useState<QuizProgress>(DEFAULT_PROGRESS);
+  const [progressMap, setProgressMap] = useState<Record<string, QuizProgress>>({});
 
   const loadFromStorage = useCallback(() => {
     try {
@@ -100,12 +102,25 @@ export function useLucenaUser() {
         setAvatarIndex(randomIdx);
       }
 
-      const savedProgress = localStorage.getItem(QUIZ_PROGRESS_KEY);
-      if (savedProgress) {
-        setProgressState(sanitizeProgress(JSON.parse(savedProgress)));
+      const rawMulti = localStorage.getItem(MULTI_QUIZ_PROGRESS_KEY);
+      if (rawMulti) {
+        const parsed = JSON.parse(rawMulti) as Record<string, unknown>;
+        const sanitizedMap: Record<string, QuizProgress> = {};
+        for (const [k, v] of Object.entries(parsed || {})) {
+          sanitizedMap[k] = sanitizeProgress(v);
+        }
+        setProgressMap(sanitizedMap);
+      } else {
+        // Migrate existing Vol. 1 progress seamlessly
+        const legacyRaw = localStorage.getItem(LEGACY_QUIZ_PROGRESS_KEY);
+        if (legacyRaw) {
+          const migrated = { [DEFAULT_QUIZ_ID]: sanitizeProgress(JSON.parse(legacyRaw)) };
+          localStorage.setItem(MULTI_QUIZ_PROGRESS_KEY, JSON.stringify(migrated));
+          setProgressMap(migrated);
+        }
       }
     } catch {
-      // Ignore storage errors (e.g., private browsing restrictions)
+      // Ignore storage errors
     }
   }, []);
 
@@ -133,18 +148,32 @@ export function useLucenaUser() {
     }
   }, []);
 
-  const updateProgress = useCallback((updater: (prev: QuizProgress) => QuizProgress) => {
-    setProgressState((prev) => {
-      const next = sanitizeProgress(updater(prev));
-      try {
-        localStorage.setItem(QUIZ_PROGRESS_KEY, JSON.stringify(next));
-        window.dispatchEvent(new Event(SYNC_EVENT));
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
-  }, []);
+  const updateQuizProgress = useCallback(
+    (quizId: string, updater: (prev: QuizProgress) => QuizProgress) => {
+      setProgressMap((prevMap) => {
+        const current = prevMap[quizId] ?? DEFAULT_PROGRESS;
+        const nextForQuiz = sanitizeProgress(updater(current));
+        const nextMap = { ...prevMap, [quizId]: nextForQuiz };
+        try {
+          localStorage.setItem(MULTI_QUIZ_PROGRESS_KEY, JSON.stringify(nextMap));
+          window.dispatchEvent(new Event(SYNC_EVENT));
+        } catch {
+          // Ignore
+        }
+        return nextMap;
+      });
+    },
+    []
+  );
+
+  // Backward-compatible helpers for Vol. 1 (used by UserProfileSidebar)
+  const progress = progressMap[DEFAULT_QUIZ_ID] ?? DEFAULT_PROGRESS;
+  const updateProgress = useCallback(
+    (updater: (prev: QuizProgress) => QuizProgress) => {
+      updateQuizProgress(DEFAULT_QUIZ_ID, updater);
+    },
+    [updateQuizProgress]
+  );
 
   const cycleAvatar = useCallback(() => {
     setAvatarIndex((prev) => {
@@ -168,5 +197,7 @@ export function useLucenaUser() {
     cycleAvatar,
     progress,
     updateProgress,
+    progressMap,
+    updateQuizProgress,
   };
 }

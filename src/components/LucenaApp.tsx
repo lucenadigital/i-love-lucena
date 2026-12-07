@@ -10,6 +10,7 @@ import CommunityFeed from '@/components/CommunityFeed';
 import { CommunityPost } from '@/lib/community';
 import UserProfileSidebar from '@/components/UserProfileSidebar';
 import LucenaQuizCard from '@/components/LucenaQuizCard';
+import type { QuizSet, QuizStats } from '@/lib/quiz-types';
 import {
   LayoutGrid,
   ChefHat,
@@ -58,12 +59,16 @@ export default function LucenaApp({
   pinnedAdvisories = [],
   rssAdvisories = [],
   initialPosts = [],
+  initialQuizStats,
+  quizSets = [],
 }: {
   initialNews: NewsItem[];
   initialPros?: LocalPro[];
   pinnedAdvisories?: AdvisoryBanner[];
   rssAdvisories?: NewsItem[];
   initialPosts?: CommunityPost[];
+  initialQuizStats?: QuizStats;
+  quizSets?: QuizSet[];
 }) {
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<ActiveTab>('all');
@@ -371,7 +376,7 @@ export default function LucenaApp({
               <div className="lg:hidden">
                 <UserProfileSidebar compact />
               </div>              
-              <LucenaQuizCard />
+              <LucenaQuizCard initialStats={initialQuizStats} quizSets={quizSets} />
               <CommunityFeed initialPosts={initialPosts} />
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">Latest Lucena & Quezon News</h2>

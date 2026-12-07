@@ -2,6 +2,8 @@ import { getLucenaNews, getLucenaAdvisories } from '@/lib/news';
 import { getApprovedPros } from '@/lib/pros';
 import { getActiveAdvisories } from '@/lib/advisories';
 import { getCommunityPosts } from '@/lib/community';
+import { getQuizStats } from '@/lib/quiz-stats';
+import { getPublishedQuizSets } from '@/data/quiz';
 import LucenaApp from '@/components/LucenaApp';
 
 export default async function HomePage() {
@@ -11,7 +13,10 @@ export default async function HomePage() {
     getActiveAdvisories(),
     getLucenaAdvisories(),
     getCommunityPosts(),
+    getQuizStats(),
   ]);
+
+  const publishedQuizSets = getPublishedQuizSets();
 
   return (
     <LucenaApp
@@ -20,6 +25,7 @@ export default async function HomePage() {
       pinnedAdvisories={pinnedAdvisories}
       rssAdvisories={rssAdvisories}
       initialPosts={communityPosts}
+      quizSets={publishedQuizSets}
     />
   );
 }
