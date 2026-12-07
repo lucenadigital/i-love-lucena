@@ -15,7 +15,7 @@ import { useLucenaUser } from '@/lib/useLucenaUser';
 import { DEFAULT_QUIZ_ID, type QuizStats } from '@/lib/quiz-stats';
 import QuizStatsBadge, { QUIZ_STATS_UPDATED_EVENT } from '@/components/QuizStatsBadge';
 
-const QUESTION_TIME_SECONDS = 10;
+const QUESTION_TIME_SECONDS = 15;
 const CHOICE_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 type AnswerStatus = 'unanswered' | 'correct' | 'wrong' | 'timeout';
@@ -303,7 +303,7 @@ export default function LucenaQuizCard({
             className={`h-full transition-all duration-1000 linear ${
               timeLeft <= 3
                 ? 'bg-rose-600'
-                : timeLeft <= 6
+                : timeLeft <= 8
                 ? 'bg-orange-500'
                 : 'bg-amber-500'
             }`}
@@ -322,7 +322,7 @@ export default function LucenaQuizCard({
           {isTimedQuestion && status === 'unanswered' ? (
             <span
               className={`inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-full border ${
-                timeLeft <= 3
+                timeLeft <= 4
                   ? 'bg-rose-100 border-rose-300 text-rose-700 animate-pulse'
                   : 'bg-amber-50 border-amber-300 text-amber-800'
               }`}

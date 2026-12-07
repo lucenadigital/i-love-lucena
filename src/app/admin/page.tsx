@@ -203,7 +203,7 @@ export default function AdminDashboardPage() {
         >
           <div className="flex items-center gap-2 text-slate-900">
             <Lock className="w-5 h-5 text-teal-700" />
-            <h1 className="font-bold text-base">Mamang Julian</h1>
+            <h1 className="font-bold text-base">Admin Login</h1>
           </div>
           {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
           <input

@@ -36,9 +36,9 @@ const NAV_ITEMS: {
   icon: typeof ChefHat;
 }[] = [
   { name: 'All Updates', slug: 'all', accent: 'text-slate-700', icon: LayoutGrid },
-  { name: 'Hire a Chef', slug: 'chefs', accent: 'text-teal-700', icon: ChefHat },
   { name: 'Events & Party', slug: 'events-party', accent: 'text-rose-600', icon: PartyPopper },
   { name: 'Dentists', slug: 'dentists', accent: 'text-sky-700', icon: Stethoscope },
+  { name: 'Hire a Chef', slug: 'chefs', accent: 'text-teal-700', icon: ChefHat },
   { name: 'Hotlines', slug: 'hotlines', accent: 'text-red-600', icon: PhoneCall },
 ];
 
@@ -450,7 +450,7 @@ export default function LucenaApp({
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-base font-bold text-slate-900">
                       {activeTab === 'all'
-                        ? 'Featured Local Pros'
+                        ? 'Local Businesses & Services'
                         : NAV_ITEMS.find((c) => c.slug === activeTab)?.name}
                     </h2>
 
