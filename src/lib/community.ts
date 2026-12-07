@@ -38,7 +38,12 @@ export const getCommunityPosts = unstable_cache(
     try {
       const sql = neon(getEnvVar('DATABASE_URL')!);
       const posts = await sql`
-        SELECT id, author_role, content, image_data, created_at
+        SELECT
+          id,
+          author_role,
+          content,
+          (image_data IS NOT NULL AND image_data LIKE 'data:image/%') AS has_image,
+          created_at
         FROM community_posts
         ORDER BY created_at DESC
         LIMIT 3
@@ -58,7 +63,7 @@ export const getCommunityPosts = unstable_cache(
         id: post.id,
         author_role: post.author_role,
         content: post.content,
-        image_data: sanitizePostImage(post.image_data),
+        image_data: post.has_image ? `/api/community/image/${post.id}` : null,
         created_at: new Date(post.created_at).toISOString(),
         comments: comments
           .filter((c) => c.post_id === post.id)

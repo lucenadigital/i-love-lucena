@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { MessageSquare, BadgeCheck } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { MessageSquare, BadgeCheck, Sparkles } from 'lucide-react';
 import type { CommunityPost, CommunityComment } from '@/lib/community';
 import PostReactions, { REACTION_OPTIONS, type ReactionType } from './PostReactions';
 import PostCommentsDrawer from './PostCommentsDrawer';
 
 const NICKNAME_STORAGE_KEY = 'ilovelucena_nickname';
 const REACTIONS_STORAGE_KEY = 'ilovelucena_reactions';
+const POLL_INTERVAL_MS = 30_000;
 
 export type ExtendedCommunityPost = CommunityPost & {
   reactions?: Partial<Record<ReactionType, number>>;
@@ -19,9 +20,20 @@ export default function CommunityFeed({
   initialPosts: ExtendedCommunityPost[];
 }) {
   const [posts, setPosts] = useState<ExtendedCommunityPost[]>(initialPosts);
+  const [pendingPosts, setPendingPosts] = useState<ExtendedCommunityPost[] | null>(null);
   const [nickname, setNickname] = useState('');
   const [openComments, setOpenComments] = useState<Record<number, boolean>>({});
   const [userReactions, setUserReactions] = useState<Record<number, ReactionType | null>>({});
+
+  // Track the highest post ID currently loaded (or queued) so we only fetch once per new post
+  const highestKnownIdRef = useRef<number>(
+    initialPosts.reduce((max, p) => (p.id > max ? p.id : max), 0)
+  );
+  const hasOpenCommentsRef = useRef(false);
+
+  useEffect(() => {
+    hasOpenCommentsRef.current = Object.values(openComments).some(Boolean);
+  }, [openComments]);
 
   useEffect(() => {
     try {
@@ -34,6 +46,67 @@ export default function CommunityFeed({
       // ignore storage errors
     }
   }, []);
+
+  const checkForNewPost = useCallback(async () => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      return;
+    }
+
+    try {
+      const checkRes = await fetch('/api/community?check=1');
+      if (!checkRes.ok) return;
+
+      const { latestId } = (await checkRes.json()) as { latestId?: number };
+      if (!latestId || latestId <= highestKnownIdRef.current) {
+        return; // Nothing new — skip fetching full posts/images
+      }
+
+      const feedRes = await fetch('/api/community');
+      if (!feedRes.ok) return;
+
+      const { posts: freshPosts } = (await feedRes.json()) as {
+        posts?: ExtendedCommunityPost[];
+      };
+      if (!Array.isArray(freshPosts) || freshPosts.length === 0) return;
+
+      const newMaxId = freshPosts.reduce((max, p) => (p.id > max ? p.id : max), 0);
+      highestKnownIdRef.current = newMaxId;
+
+      if (hasOpenCommentsRef.current) {
+        // Don't disrupt the user while they are reading/typing in a comment drawer
+        setPendingPosts(freshPosts);
+      } else {
+        setPosts(freshPosts);
+        setPendingPosts(null);
+      }
+    } catch {
+      // Non-blocking: ignore transient network hiccups
+    }
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      void checkForNewPost();
+    }, POLL_INTERVAL_MS);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void checkForNewPost();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [checkForNewPost]);
+
+  const handleApplyPendingPosts = () => {
+    if (!pendingPosts) return;
+    setPosts(pendingPosts);
+    setPendingPosts(null);
+  };
 
   if (posts.length === 0) return null;
 
@@ -101,6 +174,17 @@ export default function CommunityFeed({
         <h2 className="text-base font-bold text-slate-900">Community Updates</h2>
         <span className="text-xs text-teal-700 font-medium">Do you remember this?</span>
       </div>
+
+      {pendingPosts && (
+        <button
+          type="button"
+          onClick={handleApplyPendingPosts}
+          className="w-full py-2 px-3 rounded-xl bg-teal-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs hover:bg-teal-800 transition"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          New community update posted — Tap to view
+        </button>
+      )}
 
       <div className="space-y-3">
         {posts.map((post) => {
