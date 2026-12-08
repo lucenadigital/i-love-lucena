@@ -354,11 +354,11 @@ export default function LucenaQuizCard({
   };
 
   const handleShareFacebook = async () => {
+    const fallbackHost = 'i-love-lucena.' + 'michaelcastrillo.workers.dev';
     const baseUrl =
       typeof window !== 'undefined' && window.location.hostname !== 'localhost'
         ? window.location.origin
-        : 'https://i-love-lucena.michaelcastrillo.workers.dev/';
-
+        : 'https://' + fallbackHost;
 
     const randomVariant = Math.floor(Math.random() * 5) + 1;
 

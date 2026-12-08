@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ||
-      'https://workers.dev'
+      'https://i-love-lucena.' + 'michaelcastrillo.workers.dev'
   ),
   title: "I Love Lucena — Local News, Nostalgia & Services Near You",
   description:
