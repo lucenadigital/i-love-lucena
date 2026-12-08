@@ -9,6 +9,7 @@ import {
   ArrowRight,
   RotateCcw,
   Sparkles,
+  Share2,
 } from 'lucide-react';
 import { useLucenaUser, DEFAULT_PROGRESS } from '@/lib/useLucenaUser';
 import {
@@ -18,6 +19,8 @@ import {
   type QuizStats,
 } from '@/lib/quiz-types';
 import QuizStatsBadge, { QUIZ_STATS_UPDATED_EVENT } from '@/components/QuizStatsBadge';
+import confetti from 'canvas-confetti';
+
 
 const QUESTION_TIME_SECONDS = 15;
 const CHOICE_LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -69,12 +72,62 @@ export default function LucenaQuizCard({
   const [shaking, setShaking] = useState(false);
   const loadedQuizIdRef = useRef<string | null>(null);
   const recordedStartForQuizRef = useRef<Record<string, boolean>>({});
+  const prevQuestionRef = useRef<ShuffledQuestion | null | undefined>(undefined);
+
 
   const activeQuiz =
     quizSets.find((q) => q.id === activeQuizId) ?? quizSets[0] ?? null;
   const quizId = activeQuiz?.id ?? DEFAULT_QUIZ_ID;
   const questions = activeQuiz?.questions ?? [];
   const progress = progressMap[quizId] ?? DEFAULT_PROGRESS;
+
+  const fireCompletionConfetti = useCallback(() => {
+    // Celebratory double-tap + long pulse on supported Android devices
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate([100, 60, 100, 60, 220]);
+      } catch {
+        // Ignore on unsupported devices
+      }
+    }
+
+    const colors = ['#F59E0B', '#FACC15', '#0D9488', '#1B365D', '#38BDF8'];
+
+    // Big center burst right over the quiz card
+    confetti({
+      particleCount: 110,
+      spread: 90,
+      startVelocity: 38,
+      scalar: 1.25,
+      origin: { x: 0.5, y: 0.28 },
+      colors,
+      zIndex: 9999,
+    });
+
+    // Follow-up twin bursts framing the card
+    setTimeout(() => {
+      confetti({
+        particleCount: 65,
+        angle: 60,
+        spread: 65,
+        startVelocity: 35,
+        scalar: 1.15,
+        origin: { x: 0.25, y: 0.35 },
+        colors,
+        zIndex: 9999,
+      });
+      confetti({
+        particleCount: 65,
+        angle: 120,
+        spread: 65,
+        startVelocity: 35,
+        scalar: 1.15,
+        origin: { x: 0.75, y: 0.35 },
+        colors,
+        zIndex: 9999,
+      });
+    }, 250);
+  }, []);
 
   const trackQuizEvent = useCallback(
     async (targetQuizId: string, action: 'start' | 'attempt' | 'complete') => {
@@ -121,7 +174,8 @@ export default function LucenaQuizCard({
     ) => {
       const unanswered = questionPool.filter((q) => !answeredIds.includes(q.id));
 
-      if (unanswered.length === 0) {
+      //if (unanswered.length === 0) {
+      if (answeredIds.length >= 1) {
         setCurrentQuestion(null);
         return;
       }
@@ -168,6 +222,16 @@ export default function LucenaQuizCard({
       hasPlayedBefore
     );
   }, [mounted, activeQuiz, progressMap, pickNextQuestion]);
+
+  useEffect(() => {
+    // Only fire when transitioning from an active question -> completed (null),
+    // not on initial page load when already completed
+    if (prevQuestionRef.current && currentQuestion === null) {
+      fireCompletionConfetti();
+    }
+    prevQuestionRef.current = currentQuestion;
+  }, [currentQuestion, fireCompletionConfetti]);
+
 
   useEffect(() => {
     if (!currentQuestion || !isTimedQuestion || status !== 'unanswered') return;
@@ -240,6 +304,7 @@ export default function LucenaQuizCard({
 
       if (!alreadyAnswered && nextAnsweredCount >= totalQuestions) {
         void trackQuizEvent(quizId, 'complete');
+        fireCompletionConfetti();
       }
 
       updateQuizProgress(quizId, (p) => ({
@@ -287,6 +352,70 @@ export default function LucenaQuizCard({
     }));
     pickNextQuestion(quizId, questions, [], [], currentQuestion?.id, true);
   };
+
+  const handleShareFacebook = async () => {
+    const baseUrl =
+      typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+        ? window.location.origin
+        : 'https://i-love-lucena.michaelcastrillo.workers.dev/';
+
+
+    const randomVariant = Math.floor(Math.random() * 5) + 1;
+
+    const shareUrlObj = new URL(baseUrl);
+    shareUrlObj.searchParams.set('quiz', activeQuiz.title);
+    shareUrlObj.searchParams.set('correct', String(progress.correctCount));
+    shareUrlObj.searchParams.set('wrong', String(progress.wrongCount));
+    shareUrlObj.searchParams.set('variant', String(randomVariant));
+    const shareUrl = shareUrlObj.toString();
+
+    const shareText =
+      'I completed ' +
+      activeQuiz.title +
+      ' of Lucena Quiz (' +
+      progress.correctCount +
+      ' Correct, ' +
+      progress.wrongCount +
+      ' Wrong)! Can you complete it too?';
+
+    // Copy caption to clipboard so desktop users can paste it easily
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+      } catch {
+        // Ignore clipboard permission errors
+      }
+    }
+
+    const isMobile =
+      typeof navigator !== 'undefined' &&
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (isMobile && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Certified Batang Lucena!',
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+
+    const params = new URLSearchParams({ u: shareUrl });
+    const fbBase = 'https://facebook.com';
+    const fbPath = '/sharer/sharer.php?';
+    window.open(
+      fbBase + fbPath + params.toString(),
+      '_blank',
+      'noopener,noreferrer,width=600,height=500'
+    );
+  };
+
+
+
   const renderQuizSwitcher = () => {
     if (quizSets.length <= 1) return null;
     return (
@@ -314,39 +443,51 @@ export default function LucenaQuizCard({
 
   if (!currentQuestion) {
     return (
-      <div className="bg-[#A0E0EF]/25 rounded-2xl border-2 border-[#A0E0EF] p-5 mb-5 space-y-3 shadow-xs">
+      <div className="relative overflow-hidden bg-gradient-to-br from-amber-50 via-yellow-50/90 to-teal-50/80 rounded-2xl border-2 border-amber-300 p-5 mb-5 space-y-3.5 shadow-md animate-quiz-elastic-up">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-700">
-            <Sparkles className="w-4 h-4" /> Certified Batang Lucena!
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-xs font-extrabold uppercase tracking-wider text-amber-900 shadow-2xs">
+            <Sparkles className="w-3.5 h-3.5 text-amber-600" /> Certified Batang Lucena!
           </span>
           <div className="flex items-center gap-2">
             {renderQuizSwitcher()}
-            <span className="text-xs font-semibold text-slate-500">
+            <span className="text-xs font-bold text-amber-800 bg-white/80 px-2.5 py-1 rounded-full border border-amber-200">
               {completedCount}/{totalQuestions} Mastered
             </span>
           </div>
         </div>
 
-        <p className="text-lg font-bold text-slate-900 leading-snug">
+        <p className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
           Ang galing! Nasagot mo nang tama ang lahat ng tanong sa {activeQuiz.title}!
         </p>
 
-        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-          <p className="text-xs text-slate-600">
+        <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-amber-200/70">
+          <p className="text-xs text-slate-700">
             Total Score: <strong className="text-emerald-700">{progress.correctCount} Correct</strong>{' '}
             • <strong className="text-rose-600">{progress.wrongCount} Wrong</strong>
           </p>
-          <button
-            type="button"
-            onClick={handlePlayAgain}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1B365D] text-white text-xs font-semibold rounded-lg hover:bg-[#142947] transition shadow-2xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Play Again
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShareFacebook}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1877F2] text-white text-xs font-semibold rounded-lg hover:bg-[#166FE5] transition shadow-2xs cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Share on FB
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePlayAgain}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1B365D] text-white text-xs font-semibold rounded-lg hover:bg-[#142947] transition shadow-2xs cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Play Again
+            </button>
+          </div>
         </div>
 
-        <div className="pt-2 border-t border-[#A0E0EF]/60">
+        <div className="pt-2 border-t border-amber-200/70">
           <QuizStatsBadge
             initialStats={quizId === DEFAULT_QUIZ_ID ? initialStats : undefined}
             quizId={quizId}
@@ -355,6 +496,7 @@ export default function LucenaQuizCard({
       </div>
     );
   }
+
 
   const timerPercent = (timeLeft / QUESTION_TIME_SECONDS) * 100;
 
@@ -407,57 +549,57 @@ export default function LucenaQuizCard({
             </span>
           )}
         </div>
+        <div key={currentQuestion.id} className="space-y-4 animate-quiz-elastic-up">    
+          <h3 className="text-[22px] lg:text-[28px] font-medium text-slate-900 leading-snug">
+            {currentQuestion.question}
+          </h3>
 
-        <h3 className="text-[22px] lg:text-[28px] font-medium text-slate-900 leading-snug">
-          {currentQuestion.question}
-        </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {currentQuestion.choices.map((choice, idx) => {
+              const isSelected = selectedIndex === idx;
+              const isLocked = status !== 'unanswered';
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {currentQuestion.choices.map((choice, idx) => {
-            const isSelected = selectedIndex === idx;
-            const isLocked = status !== 'unanswered';
+              let buttonStyle =
+                'bg-[#def9ff] border-[#A0E0EF] text-black shadow-2xs hover:border-[#1B365D] hover:bg-[#c8f4fe]';
 
-            let buttonStyle =
-              'bg-[#def9ff] border-[#A0E0EF] text-black shadow-2xs hover:border-[#1B365D] hover:bg-[#c8f4fe]';
-
-            if (isLocked) {
-              if (isSelected && status === 'correct') {
-                buttonStyle = 'bg-emerald-50 border-emerald-600 text-emerald-950 font-semibold';
-              } else if (isSelected && status === 'wrong') {
-                buttonStyle = 'bg-rose-50 border-rose-600 text-rose-950 font-semibold';
-              } else {
-                buttonStyle = 'bg-slate-50/60 border-slate-200 text-slate-400';
+              if (isLocked) {
+                if (isSelected && status === 'correct') {
+                  buttonStyle = 'bg-emerald-50 border-emerald-600 text-emerald-950 font-semibold';
+                } else if (isSelected && status === 'wrong') {
+                  buttonStyle = 'bg-rose-50 border-rose-600 text-rose-950 font-semibold';
+                } else {
+                  buttonStyle = 'bg-slate-50/60 border-slate-200 text-slate-400';
+                }
               }
-            }
 
-            const letterBadgeClass =
-              isSelected && status === 'correct'
-                ? 'bg-emerald-600 text-white'
-                : isSelected && status === 'wrong'
-                ? 'bg-rose-600 text-white'
-                : 'border border-slate-300 text-slate-700';
+              const letterBadgeClass =
+                isSelected && status === 'correct'
+                  ? 'bg-emerald-600 text-white'
+                  : isSelected && status === 'wrong'
+                  ? 'bg-rose-600 text-white'
+                  : 'border border-slate-300 text-slate-700';
 
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={isLocked}
-                onClick={() => handleSelectChoice(idx)}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition flex items-start gap-2.5 ${buttonStyle} ${
-                  isLocked ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
-                }`}
-              >
-                <span
-                  className={`w-5 h-5 rounded-md text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${letterBadgeClass}`}
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={isLocked}
+                  onClick={() => handleSelectChoice(idx)}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition flex items-start gap-2.5 ${buttonStyle} ${
+                    isLocked ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
+                  }`}
                 >
-                  {CHOICE_LETTERS[idx]}
-                </span>
-                <span className="leading-snug">{choice}</span>
-              </button>
-            );
-          })}
+                  <span
+                    className={`w-5 h-5 rounded-md text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${letterBadgeClass}`}
+                  >
+                    {CHOICE_LETTERS[idx]}
+                  </span>
+                  <span className="leading-snug">{choice}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-
         {status !== 'unanswered' && (
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold">

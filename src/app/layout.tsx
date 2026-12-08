@@ -14,7 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ilovelucena.com"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ||
+      'https://workers.dev'
+  ),
   title: "I Love Lucena — Local News, Nostalgia & Services Near You",
   description:
     "Your daily guide to Lucena City & Quezon news, nostalgia, community updates, and trusted local services near you.",

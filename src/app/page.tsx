@@ -6,6 +6,59 @@ import { getQuizStats } from '@/lib/quiz-stats';
 import { getPublishedQuizSets } from '@/data/quiz';
 import LucenaApp from '@/components/LucenaApp';
 
+import type { Metadata } from 'next';
+
+type PageProps = {
+  searchParams: Promise<{
+    quiz?: string;
+    correct?: string;
+    wrong?: string;
+    variant?: string;
+  }>;
+};
+
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const quizName = params.quiz;
+  const correct = params.correct;
+  const wrong = params.wrong;
+
+  // Clamp variant between 1 and 5, defaulting to 1
+  const parsedVariant = Number(params.variant);
+  const variant =
+    Number.isInteger(parsedVariant) && parsedVariant >= 1 && parsedVariant <= 5
+      ? parsedVariant
+      : 1;
+
+  if (quizName && correct !== undefined) {
+    const title = `Certified Batang Lucena! Completed ${quizName} (${correct} Correct)`;
+    const description = `I completed ${quizName} of Lucena Quiz (${correct} Correct, ${wrong ?? 0} Wrong)! Can you complete it too?`;
+
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        type: 'website',
+        images: [
+          {
+            url: `/og-quiz-${variant}.jpg`,
+            width: 1424,
+            height: 752,
+            alt: 'Certified Batang Lucena Quiz',
+          },
+        ],
+      },
+    };
+  }
+
+  return {};
+}
+
+
 export default async function HomePage() {
   const [news, pros, pinnedAdvisories, rssAdvisories, communityPosts] = await Promise.all([
     getLucenaNews(),
