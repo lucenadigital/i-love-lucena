@@ -35,7 +35,10 @@ export async function generateMetadata({
   if (quizName && correct !== undefined) {
     const title = `Certified Batang Lucena! Completed ${quizName} (${correct} Correct)`;
     const description = `I completed ${quizName} of Lucena Quiz (${correct} Correct, ${wrong ?? 0} Wrong)! Can you complete it too?`;
-
+    const siteOrigin =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      'https://i-love-lucena.' + 'michaelcastrillo.workers.dev';
+    const imageUrl = `${siteOrigin}/og-quiz-${variant}.jpg`;
     return {
       title,
       description,
@@ -45,7 +48,7 @@ export async function generateMetadata({
         type: 'website',
         images: [
           {
-            url: `/og-quiz-${variant}.jpg`,
+            url: imageUrl,
             width: 1424,
             height: 752,
             alt: 'Certified Batang Lucena Quiz',

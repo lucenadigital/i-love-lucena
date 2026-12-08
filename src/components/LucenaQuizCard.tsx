@@ -174,8 +174,8 @@ export default function LucenaQuizCard({
     ) => {
       const unanswered = questionPool.filter((q) => !answeredIds.includes(q.id));
 
-      //if (unanswered.length === 0) {
-      if (answeredIds.length >= 1) {
+      if (unanswered.length === 0) {
+      //if (answeredIds.length >= 1) {
         setCurrentQuestion(null);
         return;
       }
