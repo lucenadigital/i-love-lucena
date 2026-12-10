@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { XMLParser } from 'fast-xml-parser';
 
 export interface NewsItem {
@@ -7,6 +8,53 @@ export interface NewsItem {
   source: string;
 }
 
+type RssItem = {
+  title?: string;
+  link?: string;
+  pubDate?: string;
+  source?: string | { '#text'?: string };
+  'news:Source'?: string;
+};
+
+const FETCH_TIMEOUT_MS = 3000;
+const USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const parser = new XMLParser({ ignoreAttributes: false });
+
+function formatDate(value?: string): string {
+  if (!value) return 'Recent';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Recent';
+  return date.toLocaleDateString('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'Asia/Manila',
+  });
+}
+
+// One shared fetch+parse helper with a hard timeout, so a slow feed
+// can never hold up the page for more than FETCH_TIMEOUT_MS.
+async function fetchRssItems(url: string): Promise<RssItem[]> {
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': USER_AGENT },
+      cache: 'no-store', // caching is handled by unstable_cache below
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) return [];
+
+    const xml = await res.text();
+    const raw = parser.parse(xml)?.rss?.channel?.item ?? [];
+    return Array.isArray(raw) ? raw : [raw];
+  } catch (error) {
+    const reason = error instanceof Error ? error.name : String(error);
+    console.error(`RSS fetch failed (${reason}):`, url.split('?')[0]);
+    return [];
+  }
+}
+
 async function fetchGoogleRss(query: string, limit: number): Promise<NewsItem[]> {
   const url = new URL('/rss/search', 'https://news.' + 'google.com');
   url.searchParams.set('q', query);
@@ -14,108 +62,78 @@ async function fetchGoogleRss(query: string, limit: number): Promise<NewsItem[]>
   url.searchParams.set('gl', 'PH');
   url.searchParams.set('ceid', 'PH:en');
 
-  try {
-    const res = await fetch(url.toString(), {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      },
-      next: { revalidate: 120 },
-    });
+  const items = await fetchRssItems(url.toString());
 
-    if (!res.ok) return [];
-
-    const xml = await res.text();
-    const parser = new XMLParser({ ignoreAttributes: false });
-    const parsed = parser.parse(xml);
-    const rawItems = parsed?.rss?.channel?.item || [];
-    const items = Array.isArray(rawItems) ? rawItems : [rawItems];
-
-    return items.slice(0, limit).map((item: any) => {
-      const rawTitle: string = item.title || '';
+  return items
+    .filter((item) => item.title && item.link)
+    .slice(0, limit)
+    .map((item) => {
+      const rawTitle = String(item.title);
       const lastDash = rawTitle.lastIndexOf(' - ');
       const cleanTitle = lastDash > -1 ? rawTitle.slice(0, lastDash) : rawTitle;
-      const source =
-        item.source?.['#text'] ||
-        (lastDash > -1 ? rawTitle.slice(lastDash + 3) : 'Local News');
+      const sourceText =
+        typeof item.source === 'object' ? item.source?.['#text'] : item.source;
 
       return {
         title: cleanTitle,
-        link: item.link,
-        pubDate: new Date(item.pubDate).toLocaleDateString('en-PH', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        }),
-        source,
+        link: String(item.link),
+        pubDate: formatDate(item.pubDate),
+        source: sourceText || (lastDash > -1 ? rawTitle.slice(lastDash + 3) : 'Local News'),
       };
     });
-  } catch (error) {
-    console.error('Failed to fetch RSS:', error);
-    return [];
-  }
 }
+
 async function fetchBingRss(query: string, limit: number): Promise<NewsItem[]> {
   const url = new URL('/news/search', 'https://bing.com');
   url.searchParams.set('q', query);
   url.searchParams.set('format', 'rss');
   url.searchParams.set('mkt', 'en-PH');
 
-  try {
-    const res = await fetch(url.toString(), {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      },
-      next: { revalidate: 120 },
-    });
+  const items = await fetchRssItems(url.toString());
 
-    if (!res.ok) return [];
-
-    const xml = await res.text();
-    const parser = new XMLParser({ ignoreAttributes: false });
-    const parsed = parser.parse(xml);
-    const rawItems = parsed?.rss?.channel?.item || [];
-    const items = Array.isArray(rawItems) ? rawItems : [rawItems];
-
-    return items.slice(0, limit).map((item: any) => ({
-      title: item.title || '',
-      link: item.link,
-      pubDate: item.pubDate
-        ? new Date(item.pubDate).toLocaleDateString('en-PH', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          })
-        : 'Recent',
+  return items
+    .filter((item) => item.title && item.link)
+    .slice(0, limit)
+    .map((item) => ({
+      title: String(item.title),
+      link: String(item.link),
+      pubDate: formatDate(item.pubDate),
       source: item['news:Source'] || 'Local News',
     }));
-  } catch {
-    return [];
-  }
 }
 
-
-export async function getLucenaNews(): Promise<NewsItem[]> {
-  const googleItems = await fetchGoogleRss('("Lucena City" OR "Quezon Province") when:30d', 15);
-  if (googleItems.length > 0) return googleItems;
-
-  return fetchBingRss('Lucena City Quezon news', 15);
+// Ask Google and Bing at the same time and prefer Google's results.
+// Worst case is ~3s (one timeout) instead of Google's timeout + Bing's timeout.
+async function fetchWithFallback(
+  googleQuery: string,
+  bingQuery: string,
+  limit: number
+): Promise<NewsItem[]> {
+  const [google, bing] = await Promise.all([
+    fetchGoogleRss(googleQuery, limit),
+    fetchBingRss(bingQuery, limit),
+  ]);
+  return google.length > 0 ? google : bing;
 }
 
+export const getLucenaNews = unstable_cache(
+  async (): Promise<NewsItem[]> =>
+    fetchWithFallback(
+      '("Lucena City" OR "Quezon Province") when:30d',
+      'Lucena City Quezon news',
+      15
+    ),
+  ['lucena-news'],
+  { revalidate: 300, tags: ['news'] }
+);
 
-export async function getLucenaAdvisories(): Promise<NewsItem[]> {
-  const googleItems = await fetchGoogleRss(
-    '("Lucena City" OR "Lucena") ("Walang Pasok" OR "class suspension" OR "CDRRMO" OR "PAGASA" OR "signal no") when:3d',
-    3
-  );
-  if (googleItems.length > 0) return googleItems;
-
-  return fetchBingRss(
-    'Lucena City Quezon PAGASA rainfall warning class suspension walang pasok',
-    3
-  );
-}
-
-
-
+export const getLucenaAdvisories = unstable_cache(
+  async (): Promise<NewsItem[]> =>
+    fetchWithFallback(
+      '("Lucena City" OR "Lucena") ("Walang Pasok" OR "class suspension" OR "CDRRMO" OR "PAGASA" OR "signal no") when:3d',
+      'Lucena City Quezon PAGASA rainfall warning class suspension walang pasok',
+      3
+    ),
+  ['lucena-advisories'],
+  { revalidate: 120, tags: ['advisories'] }
+);

@@ -571,7 +571,7 @@ export const QUIZ_SETS: QuizSet[] = [
     id: 'lucena-vol-2',
     title: 'Lucenahin Quiz Vol. 2',
     shortLabel: 'Vol. 2',
-    isPublished: false, // Flip to true when ready to launch Set 2!
+    isPublished: true, // Flip to true when ready to launch Set 2!
     questions: LUCENA_QUIZ_QUESTIONS_SET_2,
   },
 

@@ -362,7 +362,7 @@ export default function LucenaQuizCard({
 
     const randomVariant = Math.floor(Math.random() * 5) + 1;
 
-    const shareUrlObj = new URL(baseUrl);
+    const shareUrlObj = new URL('/share', baseUrl);
     shareUrlObj.searchParams.set('quiz', activeQuiz.title);
     shareUrlObj.searchParams.set('correct', String(progress.correctCount));
     shareUrlObj.searchParams.set('wrong', String(progress.wrongCount));

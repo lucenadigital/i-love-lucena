@@ -187,7 +187,7 @@ export default function CommunityFeed({
       )}
 
       <div className="space-y-3">
-        {posts.map((post) => {
+        {posts.map((post, index) => {
           const isCommentsOpen = !!openComments[post.id];
           const reactionCounts = post.reactions || {};
           const totalReactions = Object.values(reactionCounts).reduce(
@@ -229,8 +229,11 @@ export default function CommunityFeed({
                   <img
                     src={post.image_data}
                     alt="Community post attachment"
-                    loading="lazy"
-                    className="w-full max-h-96 object-cover rounded-lg border border-slate-100"
+                    width={800}
+                    height={600}
+                    decoding="async"
+                    loading={index === 0 ? "eager" : "lazy"}
+                    className="w-full aspect-[4/3] max-h-96 object-cover rounded-lg border border-slate-100 bg-slate-100"
                   />
                 )}
 
