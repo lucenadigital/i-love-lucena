@@ -121,7 +121,9 @@ async function collect(feed) {
 
 let failed = 0;
 
-for (const feed of FEEDS) {
+for (const [index, feed] of FEEDS.entries()) {
+  if (index > 0) await new Promise((resolve) => setTimeout(resolve, 5000));
+
   const items = await collect(feed);
 
   if (items === null) {
