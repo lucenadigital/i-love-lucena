@@ -53,6 +53,17 @@ function shuffleQuestionChoices(q: QuizQuestion): ShuffledQuestion {
   };
 }
 
+const QUIZ_CARD_MIN_HEIGHT = 'min-h-[420px] md:min-h-[300px]';
+
+function QuizCardSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className={`${QUIZ_CARD_MIN_HEIGHT} mb-5 rounded-2xl border border-[#A0E0EF] bg-[#A0E0EF]/25 animate-pulse`}
+    />
+  );
+}
+
 export default function LucenaQuizCard({
   initialStats,
   quizSets = [],
@@ -64,6 +75,7 @@ export default function LucenaQuizCard({
   const [activeQuizId, setActiveQuizId] = useState<string>(
     quizSets[0]?.id ?? DEFAULT_QUIZ_ID
   );
+  const [questionReady, setQuestionReady] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState<ShuffledQuestion | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [status, setStatus] = useState<AnswerStatus>('unanswered');
@@ -221,6 +233,7 @@ export default function LucenaQuizCard({
       undefined,
       hasPlayedBefore
     );
+    setQuestionReady(true);
   }, [mounted, activeQuiz, progressMap, pickNextQuestion]);
 
   useEffect(() => {
@@ -275,7 +288,8 @@ export default function LucenaQuizCard({
     trackQuizEvent,
   ]);
 
-  if (!mounted || !activeQuiz || questions.length === 0) return null;
+  if (!activeQuiz || questions.length === 0) return null;
+  if (!mounted || !questionReady) return <QuizCardSkeleton />;
 
   const totalQuestions = questions.length;
   const completedCount = progress.answeredIds.length;
@@ -503,7 +517,7 @@ export default function LucenaQuizCard({
   return (
     <div
       onAnimationEnd={() => setShaking(false)}
-      className={`bg-[#A0E0EF]/25 overflow-hidden mb-5 shadow-xs transition-colors ${
+      className={`${QUIZ_CARD_MIN_HEIGHT} bg-[#A0E0EF]/25 overflow-hidden mb-5 shadow-xs transition-colors ${
         shaking ? 'animate-quiz-shake border-rose-400' : 'border-[#A0E0EF]'
       }`}
     >
