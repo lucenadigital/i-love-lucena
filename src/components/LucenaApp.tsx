@@ -396,14 +396,14 @@ export default function LucenaApp({
                       href={item.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block bg-white p-4 -rounded-xl border border-transparent hover:border-teal-600 transition"
+                      className="min-w-0 block bg-white p-4 -rounded-xl border border-transparent hover:border-teal-600 transition"
                     >
                       <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
                         <span className="font-semibold text-teal-700">{item.source}</span>
                         <span>•</span>
                         <span>{item.pubDate}</span>
                       </div>
-                      <h3 className="font-semibold text-sm text-slate-900 leading-snug">
+                      <h3 className="font-semibold text-sm text-slate-900 leading-snug break-words [overflow-wrap:anywhere]">
                         {item.title}
                       </h3>
                     </a>

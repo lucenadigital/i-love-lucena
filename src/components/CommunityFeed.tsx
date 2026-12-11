@@ -233,6 +233,7 @@ export default function CommunityFeed({
                     height={600}
                     decoding="async"
                     loading={index === 0 ? "eager" : "lazy"}
+                     fetchPriority={index === 0 ? 'high' : 'auto'}
                     className="w-full aspect-[4/3] max-h-96 object-cover rounded-lg border border-slate-100 bg-slate-100"
                   />
                 )}
