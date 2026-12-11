@@ -436,18 +436,34 @@ export default function LucenaQuizCard({
       <div className="flex items-center gap-1.5 flex-wrap">
         {quizSets.map((set) => {
           const isActive = set.id === quizId;
+          const setProg = progressMap[set.id] ?? DEFAULT_PROGRESS;
+          const isCompleted =
+            set.questions.length > 0 &&
+            setProg.answeredIds.length >= set.questions.length;
+
+          let pillStyle =
+            'bg-amber-100 text-amber-950 border border-amber-400 hover:bg-amber-200 shadow-2xs';
+          if (isActive) {
+            pillStyle = 'bg-[#1B365D] text-white border border-[#1B365D] shadow-2xs';
+          } else if (isCompleted) {
+            pillStyle =
+              'bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100';
+          }
+
           return (
             <button
               key={set.id}
               type="button"
               onClick={() => handleSwitchQuiz(set.id)}
-              className={`px-2.5 py-1 rounded-full text-xs font-bold transition ${
-                isActive
-                  ? 'bg-[#1B365D] text-white shadow-2xs'
-                  : 'bg-white/80 text-slate-700 border border-[#A0E0EF] hover:bg-white'
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer ${pillStyle}`}
             >
-              {set.shortLabel}
+              {!isActive && !isCompleted && (
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              )}
+              <span>{set.shortLabel}</span>
+              {!isActive && isCompleted && (
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              )}
             </button>
           );
         })}
@@ -456,13 +472,25 @@ export default function LucenaQuizCard({
   };
 
   if (!currentQuestion) {
+    const currentIndex = quizSets.findIndex((s) => s.id === quizId);
+    const isSetIncomplete = (s: QuizSet) => {
+      const p = progressMap[s.id] ?? DEFAULT_PROGRESS;
+      return p.answeredIds.length < s.questions.length;
+    };
+
+    const nextQuizSet =
+      quizSets.slice(currentIndex + 1).find(isSetIncomplete) ??
+      quizSets.find((s) => s.id !== quizId && isSetIncomplete(s)) ??
+      null;
+
+
     return (
       <div className="relative overflow-hidden bg-gradient-to-br from-amber-50 via-yellow-50/90 to-teal-50/80 rounded-2xl border-2 border-amber-300 p-5 mb-5 space-y-3.5 shadow-md animate-quiz-elastic-up">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-xs font-extrabold uppercase tracking-wider text-amber-900 shadow-2xs">
             <Sparkles className="w-3.5 h-3.5 text-amber-600" /> Certified Batang Lucena!
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {renderQuizSwitcher()}
             <span className="text-xs font-bold text-amber-800 bg-white/80 px-2.5 py-1 rounded-full border border-amber-200">
               {completedCount}/{totalQuestions} Mastered
@@ -470,17 +498,38 @@ export default function LucenaQuizCard({
           </div>
         </div>
 
-        <p className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
-          Ang galing! Nasagot mo nang tama ang lahat ng tanong sa {activeQuiz.title}!
-        </p>
+        <div className="space-y-2.5">
+          <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            Ang galing! Nasagot mo lahat sa {activeQuiz.title}!
+          </h3>
+          <p className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/90 border border-amber-200/90 text-base sm:text-lg font-normal text-slate-900 shadow-2xs">
+            
+            <span>
+              I-share mo na sa <span className="font-semibold text-[#1877F2]">FB</span>—tingnan natin kung masasagutan din ng tropa mo.
+            </span>
+          </p>
+        </div>
 
-        <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-amber-200/70">
+
+
+        <div className="flex items-center justify-between gap-2.5 flex-wrap pt-2 border-t border-amber-200/70">
           <p className="text-xs text-slate-700">
             Total Score: <strong className="text-emerald-700">{progress.correctCount} Correct</strong>{' '}
             • <strong className="text-rose-600">{progress.wrongCount} Wrong</strong>
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {nextQuizSet && (
+              <button
+                type="button"
+                onClick={() => handleSwitchQuiz(nextQuizSet.id)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#c12ced] hover:bg-[#59116e] text-white text-xs font-bold rounded-lg  transition shadow-2xs cursor-pointer"
+              >
+                Answer {nextQuizSet.shortLabel} NOW
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleShareFacebook}
@@ -493,7 +542,7 @@ export default function LucenaQuizCard({
             <button
               type="button"
               onClick={handlePlayAgain}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1B365D] text-white text-xs font-semibold rounded-lg hover:bg-[#142947] transition shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white/90 text-slate-800 border border-slate-300 text-xs font-semibold rounded-lg hover:bg-white transition cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Play Again
@@ -510,6 +559,7 @@ export default function LucenaQuizCard({
       </div>
     );
   }
+
 
 
   const timerPercent = (timeLeft / QUESTION_TIME_SECONDS) * 100;
